@@ -12,7 +12,6 @@ clock = pygame.time.Clock()
 
 #game var:
 run:bool = True
-events = pygame.event.get()
 
 #coord
 tableTopCorner: tuple[int,int] = (150,80)
@@ -66,16 +65,72 @@ class Ball(pygame.sprite.Sprite):
         newpos = self.calcNewPos(self.rect,self.vector)
         self.rect = newpos
     def draw(self):
+        """
+        Draws the group that the balls are put into.
+        Args:
+            None
+        Returns:
+            None
+        """
         self.add(playBalls)
         ret = pygame.sprite.LayeredUpdates.draw(self,screen)
+    
+    def getPos(self):
+        """
+        Returns the position of the ball when called, returns the centre of its retangle
+        Args:
+            None
+        Returns:
+            self.rect
+        """
+        return self.rect.center
+    def getWidth(self):
+        """
+        returns the length of the ball
+        Args:
+            None
+        Returns:
+            length of the ball
+        """
+        return self.rect.width
         
-class Cue():
-    def __init__(self,pos,scale):
-        self.image = pygame.image.load("cue.png").convert_alpha()
+class Cue(pygame.sprite.Sprite):
+    def __init__(self,pos,scale: float):
+        """
+        this is the constructor for the Cue class
+        Args:
+            pos - coordinates for the centre of the cue ball
+            scale - float to scale the size of the image for the cue
+        Returns:
+            None
+        """
+        pygame.sprite.Sprite.__init__(self)
+        self.origImage = pygame.image.load("stick.png").convert_alpha()
         self.scale = scale
-        self.image = pygame.transform.scale(self.image,(int(self.image.get_width()*self.scale),int(self.image.get_height()*self.scale)))
+        self.origImage = pygame.transform.scale(self.origImage,(int(self.origImage.get_width()*self.scale),int(self.origImage.get_height()*self.scale)))
         #look at coding with russ
         self.angle = 0 #radians
+        self.rect = self.origImage.get_rect()#gets the rect
+        radius = White1.getWidth()/2
+        self.x = White1.getPos()[0] + radius*math.cos(self.angle)
+        self.y = White1.getPos()[1] + radius*math.sin(self.angle)
+        self.rect = self.origImage.get_rect(topleft =(self.x,self.y))
+    
+    def update(self,angle):
+        """
+        this method will update the cues angle around the cue ball when called
+        Args:
+            angle - in radians of the mouse in relation to the cue ball
+        Returns:
+            None
+        """
+        radius = White1.getWidth()/2
+        self.angle = angle
+        self.x = White1.getPos()[0] + radius*math.cos(self.angle)
+        self.y = White1.getPos()[1] + radius*math.sin(self.angle)
+        self.image = pygame.transform.rotate(self.origImage, -math.degrees(self.angle))
+        self.rect = self.image.get_rect(topleft =(self.x,self.y))
+
         
 #ball images
 redImg = "redBall.png"
@@ -102,17 +157,29 @@ Yellow7 = Ball(yellowImg,495,425,0.09)
 Black1 = Ball(blackImg,530,495,0.042)
 #cue ball object
 White1 = Ball(whiteImg,1400,500,0.1)
+#cue object
+cue = Cue(White1.getPos(), 1)
 
 #ball sprite groups
 playBalls = pygame.sprite.Group()
 interactBall=pygame.sprite.Group()
 playBalls.add(Red1,Red2,Red3,Yellow1,Yellow2,Yellow3,Yellow4,Black1,Yellow5,Red4,Red5,Red6,Yellow6,Yellow7,Red7)
 interactBall.add(White1)
+#cue sprite
+cueSprite = pygame.sprite.Group()
+cueSprite.add(cue)
 
 pygame.sprite.Sprite.visible = True
 
+
 #game loop
 while run:
+    for event in pygame.event.get():
+        #check for pressing the close button windows
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            quit()
+            
     #fills the screen in
     screen.fill((255,255,255))
     #draws the pool table
@@ -121,13 +188,20 @@ while run:
     #draws the ball's group
     playBalls.draw(screen)
     interactBall.draw(screen)
+    
+
+    #calc cue angle
+    mousePos = pygame.mouse.get_pos()
+    xDist = White1.getPos()[0] - mousePos[0]
+    yDist = White1.getPos()[1] - mousePos[1]
+    cue_angle =math.atan2(yDist,xDist)
+    cue.update(cue_angle)
+    
+    #draws the cue group
+    cueSprite.draw(screen)
 
     #event loop
-    for event in events:
-        #check for pressing the close button windows
-        if event.type == pygame.QUIT:
-            pygame.quit()
-            quit()
+
 
 
 
